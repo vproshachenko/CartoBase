@@ -53,7 +53,7 @@ function renderChantierLegendFilters() {
     });
 }
 
-// Sélecteur d'affichage des incidents : Rien / une année / Tout cumulé, et légende des couleurs par année.
+// Liste déroulante d'affichage des incidents : Rien / une année / Tout cumulé, et légende des couleurs par année.
 function renderIncidentDisplay() {
     const group = document.getElementById("incidentDisplayGroup");
     const legend = document.getElementById("incidentYearList");
@@ -74,28 +74,28 @@ function renderIncidentDisplay() {
 
     const mode = IY.getMode();
     const options = [
-        { value: IY.MODE_NONE, label: "Rien", title: "Ne pas afficher les incidents" },
+        { value: IY.MODE_NONE, label: "Rien afficher" },
         ...years.slice().sort((a, b) => Number(a) - Number(b)).map(year => ({
-            value: year, label: year, title: `Afficher que ${year}`
+            value: year, label: `Que ${year}`
         })),
-        { value: IY.MODE_ALL, label: "Tout cumulé", title: "Afficher toutes les années, une couleur par année" }
+        { value: IY.MODE_ALL, label: "Tout cumulé (une couleur par année)" }
     ];
 
     group.innerHTML = "";
+    const select = document.createElement("select");
+    select.id = "incidentDisplaySelect";
     options.forEach(option => {
-        const label = document.createElement("label");
-        label.className = "segment";
-        label.title = option.title;
-        label.innerHTML = `
-            <input type="radio" name="incidentDisplay" value="${option.value}" ${option.value === mode ? "checked" : ""}>
-            <span>${option.label}</span>
-        `;
-        label.querySelector("input").addEventListener("change", event => {
-            IY.setMode(event.target.value);
-            onIncidentDisplayChanged();
-        });
-        group.appendChild(label);
+        const element = document.createElement("option");
+        element.value = option.value;
+        element.textContent = option.label;
+        element.selected = option.value === mode;
+        select.appendChild(element);
     });
+    select.addEventListener("change", () => {
+        IY.setMode(select.value);
+        onIncidentDisplayChanged();
+    });
+    group.appendChild(select);
 
     if (!legend) return;
     const colors = IY.getColorMap();
@@ -118,9 +118,8 @@ function renderIncidentDisplay() {
 function onIncidentDisplayChanged() {
     saveStateToSession();
     renderIncidentDisplay();
-    const group = document.getElementById("incidentDisplayGroup");
-    const checked = group ? group.querySelector("input:checked") : null;
-    if (checked) checked.focus({ preventScroll: true });
+    const select = document.getElementById("incidentDisplaySelect");
+    if (select) select.focus({ preventScroll: true });
 
     if (typeof updateMapStyles === "function") updateMapStyles({ refreshIncidents: true });
     updateStatsPanelAndChart();
